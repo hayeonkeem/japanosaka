@@ -1,0 +1,848 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { MapPin, Navigation, Star, Utensils, Beer, X, Search, ChevronRight, Coffee, Home, Fish, Soup, Footprints, Train } from 'lucide-react';
+
+// 카테고리별 테마 색상 (배경색으로 사용)
+const CATEGORY_COLORS = {
+  ramen: '#F97316',      // Orange
+  okonomiyaki: '#D97706', // Amber
+  sushi: '#2563EB',      // Blue
+  seafood: '#0891B2',    // Cyan
+  meat: '#DC2626',       // Red
+  pub: '#7C3AED',        // Violet
+  cafe: '#DB2777',       // Pink
+  snack: '#059669',      // Emerald
+  default: '#4B5563'     // Gray
+};
+
+// SVG 아이콘 데이터
+const ICONS = {
+  home: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>`,
+  ramen: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21a9 9 0 0 0 9-9H3a9 9 0 0 0 9 9Z"/><path d="M19 8H5"/><path d="m8 12 1-4"/><path d="m16 12-1-4"/><path d="M12 8v4"/><path d="M12 4v4"/><path d="M16 4v4"/><path d="M8 4v4"/></svg>`,
+  okonomiyaki: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg>`,
+  sushi: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 12c.3 3 2 5 5.5 5 2.5 0 5-2 5.5-5"/><path d="M2 13.5V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-4.5"/><path d="M2 10s2.5-3.5 10-3.5S22 10 22 10"/><path d="M12 6.5V10"/></svg>`,
+  seafood: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h20"/><path d="M7 12v-3a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v3"/><path d="M7 12a5 5 0 0 1 10 0"/></svg>`,
+  meat: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-6a3 3 0 0 0-3-3H8a3 3 0 0 0-3 3v6"/><path d="M22 21H2"/><path d="M12 3v12"/></svg>`,
+  pub: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 11h1a3 3 0 0 1 0 6h-1"/><path d="M9 12v6"/><path d="M13 12v6"/><path d="M14 7.5c-1 0-1.44.5-3 .5s-2-.5-3-.5-1.72.5-2.5.5a2.5 2.5 0 0 1 0-5c.78 0 1.57.5 2.5.5S9.44 2 11 2s2 .5 3 .5 1.72-.5 2.5-.5a2.5 2.5 0 0 1 0 5c-.78 0-1.5-.5-2.5-.5Z"/><path d="M5 8v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8"/></svg>`,
+  cafe: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" x2="6" y1="2" y2="4"/><line x1="10" x2="10" y1="2" y2="4"/><line x1="14" x2="14" y1="2" y2="4"/></svg>`,
+  snack: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>`,
+  default: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>`
+};
+
+// React Component Icon Helper
+const CategoryIcon = ({ category, className }) => {
+  switch (category) {
+    case 'ramen': return <Soup className={className} />;
+    case 'okonomiyaki': return <DiscIcon className={className} />;
+    case 'sushi': return <Fish className={className} />;
+    case 'seafood': return <Fish className={className} />;
+    case 'meat': return <Utensils className={className} />;
+    case 'pub': return <Beer className={className} />;
+    case 'cafe': return <Coffee className={className} />;
+    case 'snack': return <DiscIcon className={className} />;
+    default: return <MapPin className={className} />;
+  }
+};
+
+const DiscIcon = ({ className }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="12" cy="12" r="10" />
+    <circle cx="12" cy="12" r="3" />
+  </svg>
+);
+
+const OsakaMapApp = () => {
+  const mapRef = useRef(null);
+  const mapInstanceRef = useRef(null);
+  const userMarkerRef = useRef(null);
+  const homeMarkerRef = useRef(null);
+  const routeLineRef = useRef(null); // 경로 선을 그리기 위한 Ref
+  const markersRef = useRef([]);
+  const listRef = useRef(null);
+  
+  const [selectedPlace, setSelectedPlace] = useState(null);
+  const [activeFilter, setActiveFilter] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [routeInfo, setRouteInfo] = useState({ distance: 0, walkingTime: 0 });
+
+  // 숙소 위치 (닛폰바시)
+  const homePosition = { lat: 34.665442, lng: 135.507456 };
+
+  const places = [
+    // --- 라멘 ---
+    {
+      id: 1,
+      name: "이치란 라멘 도톤보리점",
+      lat: 34.6696,
+      lng: 135.5022,
+      category: "ramen",
+      rating: 4.5,
+      desc: "독서실 좌석으로 유명한 돈코츠 라멘. 한국인 필수 코스!",
+      price: "￥1,000~",
+    },
+    {
+      id: 5,
+      name: "킨류 라멘",
+      lat: 34.6678,
+      lng: 135.5030,
+      category: "ramen",
+      rating: 3.8,
+      desc: "용 간판이 특징. 부추와 김치를 무제한으로 넣을 수 있음.",
+      price: "￥800~",
+    },
+    {
+      id: 9,
+      name: "카무쿠라 라멘",
+      lat: 34.6683,
+      lng: 135.5015,
+      category: "ramen",
+      rating: 4.1,
+      desc: "배추가 듬뿍 들어간 시원하고 맑은 국물의 오이시 라멘.",
+      price: "￥900~",
+    },
+    {
+      id: 10,
+      name: "인류 모두 면류",
+      lat: 34.7296,
+      lng: 135.4988,
+      category: "ramen",
+      rating: 4.4,
+      desc: "오사카 No.1 쇼유 라멘. 차슈 두께를 선택 가능. 웨이팅 필수.",
+      price: "￥1,100~",
+    },
+    {
+      id: 11,
+      name: "멘야 조로쿠",
+      lat: 34.6637,
+      lng: 135.5042,
+      category: "ramen",
+      rating: 4.3,
+      desc: "닭 육수 기반의 진한 중화 소바. 현지인들이 줄 서는 곳.",
+      price: "￥950~",
+    },
+
+    // --- 오코노미야키 / 타코야키 ---
+    {
+      id: 2,
+      name: "치보 (Chibo)",
+      lat: 34.6685,
+      lng: 135.5035,
+      category: "okonomiyaki",
+      rating: 4.4,
+      desc: "도톤보리 랜드마크 오코노미야키 전문점. 고급스러운 분위기.",
+      price: "￥1,500~",
+    },
+    {
+      id: 12,
+      name: "미즈노",
+      lat: 34.6682,
+      lng: 135.5033,
+      category: "okonomiyaki",
+      rating: 4.3,
+      desc: "미슐랭 빕구르망 선정. 밀가루를 쓰지 않은 100% 마 반죽 야마이모야키가 유명.",
+      price: "￥1,600~",
+    },
+    {
+      id: 13,
+      name: "아지노야",
+      lat: 34.6689,
+      lng: 135.5014,
+      category: "okonomiyaki",
+      rating: 4.2,
+      desc: "부드러운 식감이 일품인 미슐랭 선정 오코노미야키.",
+      price: "￥1,400~",
+    },
+    {
+      id: 6,
+      name: "앗치치 혼포",
+      lat: 34.6692,
+      lng: 135.5028,
+      category: "snack",
+      rating: 4.1,
+      desc: "돈키호테 옆 타코야키 맛집. 강가에서 먹는 맛이 일품.",
+      price: "￥600~",
+    },
+    {
+      id: 14,
+      name: "하나타코",
+      lat: 34.7035,
+      lng: 135.4984,
+      category: "snack",
+      rating: 4.4,
+      desc: "우메다역 근처. 파를 산더미처럼 올려주는 '네기마요'가 명물.",
+      price: "￥700~",
+    },
+
+    // --- 스시 / 해산물 ---
+    {
+      id: 7,
+      name: "우오신 스시",
+      lat: 34.6675,
+      lng: 135.5050,
+      category: "sushi",
+      rating: 4.3,
+      desc: "네타(회)가 밥보다 3배 큰 대왕 스시로 유명한 곳.",
+      price: "￥3,000~",
+    },
+    {
+      id: 15,
+      name: "카메스시 총본점",
+      lat: 34.7019,
+      lng: 135.5009,
+      category: "sushi",
+      rating: 4.4,
+      desc: "우메다의 가성비 최강 스시집. 두툼한 회와 활기찬 분위기.",
+      price: "￥2,500~",
+    },
+    {
+      id: 16,
+      name: "하루코마 스시",
+      lat: 34.7107,
+      lng: 135.5109,
+      category: "sushi",
+      rating: 4.3,
+      desc: "텐진바시스지 상점가 명물. 저렴하고 신선해서 항상 대기가 길다.",
+      price: "￥2,000~",
+    },
+    {
+      id: 17,
+      name: "엔도 스시 (중앙시장)",
+      lat: 34.6853,
+      lng: 135.4831,
+      category: "sushi",
+      rating: 4.5,
+      desc: "100년 전통. 간장을 발라주는 '지카마제' 스타일 스시.",
+      price: "￥4,000~",
+    },
+    {
+      id: 4,
+      name: "카니도라쿠 본점",
+      lat: 34.6687,
+      lng: 135.5013,
+      category: "seafood",
+      rating: 4.2,
+      desc: "움직이는 대게 간판. 다양한 게 코스 요리.",
+      price: "￥6,000~",
+    },
+
+    // --- 고기 / 야키니쿠 ---
+    {
+      id: 8,
+      name: "모토무라 규카츠",
+      lat: 34.6659,
+      lng: 135.5015,
+      category: "meat",
+      rating: 4.6,
+      desc: "개인 화로에 구워먹는 살살 녹는 규카츠. 대기 필수.",
+      price: "￥1,800~",
+    },
+    {
+      id: 18,
+      name: "야키니쿠 M (호젠지점)",
+      lat: 34.6677,
+      lng: 135.5039,
+      category: "meat",
+      rating: 4.7,
+      desc: "최상급 마츠사카규 소고기를 즐길 수 있는 고급 야키니쿠.",
+      price: "￥7,000~",
+    },
+    {
+      id: 19,
+      name: "레드락 (Red Rock)",
+      lat: 34.6706,
+      lng: 135.4981,
+      category: "meat",
+      rating: 4.1,
+      desc: "산더미 로스트비프 덮밥과 스테이크 덮밥이 유명한 곳.",
+      price: "￥1,200~",
+    },
+
+    // --- 이자카야 / 술집 ---
+    {
+      id: 3,
+      name: "쿠시카츠 다루마",
+      lat: 34.6517,
+      lng: 135.5068,
+      category: "pub",
+      rating: 4.3,
+      desc: "소스 두 번 찍기 금지! 바삭한 튀김 꼬치 전문점.",
+      price: "￥2,000~",
+    },
+    {
+      id: 20,
+      name: "토리키조쿠",
+      lat: 34.6690,
+      lng: 135.5005,
+      category: "pub",
+      rating: 4.0,
+      desc: "전 메뉴 균일가 가성비 야키토리(닭꼬치) 체인점. 맥주가 싸다.",
+      price: "￥2,000~",
+    },
+    {
+      id: 21,
+      name: "이사리비 (Isaribi)",
+      lat: 34.7058,
+      lng: 135.4989,
+      category: "pub",
+      rating: 4.1,
+      desc: "우메다 역 지하. 로바타야키(화로구이) 스타일의 활기찬 선술집.",
+      price: "￥3,000~",
+    },
+
+    // --- 카페 / 디저트 ---
+    {
+      id: 22,
+      name: "리쿠로 오지산",
+      lat: 34.6679,
+      lng: 135.5011,
+      category: "cafe",
+      rating: 4.5,
+      desc: "갓 구운 탱글탱글한 치즈케이크. 종소리가 들리면 빵이 나옴.",
+      price: "￥900~",
+    },
+    {
+      id: 23,
+      name: "시아와세노 팬케이크",
+      lat: 34.6732,
+      lng: 135.4996,
+      category: "cafe",
+      rating: 4.3,
+      desc: "입에서 녹아내리는 수플레 팬케이크 맛집.",
+      price: "￥1,300~",
+    },
+    {
+      id: 24,
+      name: "하브스 (HARBS)",
+      lat: 34.6698,
+      lng: 135.5008,
+      category: "cafe",
+      rating: 4.2,
+      desc: "과일이 듬뿍 들어간 밀크레이프 케이크가 유명한 곳.",
+      price: "￥900~",
+    },
+  ];
+
+  const categories = [
+    { id: 'all', label: '전체', icon: <MapPin size={16} /> },
+    { id: 'ramen', label: '라멘', icon: <Soup size={16} /> },
+    { id: 'okonomiyaki', label: '오코노미', icon: <DiscIcon className="w-4 h-4" /> },
+    { id: 'sushi', label: '스시', icon: <Fish size={16} /> },
+    { id: 'meat', label: '고기', icon: <Utensils size={16} /> },
+    { id: 'pub', label: '이자카야', icon: <Beer size={16} /> },
+    { id: 'cafe', label: '카페', icon: <Coffee size={16} /> },
+    { id: 'snack', label: '간식', icon: <DiscIcon className="w-4 h-4" /> },
+  ];
+
+  const filteredPlaces = places.filter(place => {
+    const matchesCategory = activeFilter === 'all' || place.category === activeFilter;
+    const matchesSearch = 
+      place.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
+      place.desc.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      place.category.includes(searchQuery.toLowerCase());
+    
+    return matchesCategory && matchesSearch;
+  });
+
+  // Haversine 공식을 이용한 거리 계산 (km 단위)
+  const calculateDistance = (lat1, lon1, lat2, lon2) => {
+    const R = 6371; // 지구 반지름 (km)
+    const dLat = (lat2 - lat1) * (Math.PI / 180);
+    const dLon = (lon2 - lon1) * (Math.PI / 180);
+    const a = 
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(lat1 * (Math.PI / 180)) * Math.cos(lat2 * (Math.PI / 180)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    const d = R * c;
+    return d; // km
+  };
+
+  useEffect(() => {
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+    document.head.appendChild(link);
+
+    const script = document.createElement("script");
+    script.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+    script.async = true;
+    script.onload = () => initMap();
+    document.body.appendChild(script);
+  }, []);
+
+  const initMap = () => {
+    if (!window.L || mapInstanceRef.current) return;
+
+    // 숙소를 중심으로 지도 초기화
+    const map = window.L.map(mapRef.current, {
+      zoomControl: false
+    }).setView([homePosition.lat, homePosition.lng], 15);
+    
+    window.L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+    window.L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; OpenStreetMap &copy; CARTO',
+      subdomains: 'abcd',
+      maxZoom: 20
+    }).addTo(map);
+
+    mapInstanceRef.current = map;
+    
+    // 숙소 마커 추가
+    addHomeMarker();
+    
+    setLoading(false);
+    updateMarkers();
+  };
+
+  const addHomeMarker = () => {
+    if (!mapInstanceRef.current || !window.L) return;
+
+    if (homeMarkerRef.current) {
+      mapInstanceRef.current.removeLayer(homeMarkerRef.current);
+    }
+
+    const homeIconHtml = `
+      <div style="
+        background-color: #000;
+        color: white;
+        border: 2px solid white;
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+        z-index: 1000;
+      ">
+        ${ICONS.home}
+      </div>
+    `;
+
+    const homeIcon = window.L.divIcon({
+      html: homeIconHtml,
+      className: 'home-marker',
+      iconSize: [40, 40],
+      iconAnchor: [20, 40]
+    });
+
+    homeMarkerRef.current = window.L.marker([homePosition.lat, homePosition.lng], { icon: homeIcon })
+      .addTo(mapInstanceRef.current)
+      .bindPopup("<b>🏠 우리 숙소</b><br>오사카 주오구 닛폰바시 2-6-16");
+  };
+
+  const updateMarkers = () => {
+    if (!mapInstanceRef.current || !window.L) return;
+
+    markersRef.current.forEach(marker => mapInstanceRef.current.removeLayer(marker));
+    markersRef.current = [];
+
+    filteredPlaces.forEach(place => {
+      const isSelected = selectedPlace?.id === place.id;
+      const svgIcon = ICONS[place.category] || ICONS.default;
+      const categoryColor = CATEGORY_COLORS[place.category] || CATEGORY_COLORS.default;
+      
+      const iconHtml = `
+        <div style="
+          background-color: ${isSelected ? '#000' : categoryColor};
+          color: white;
+          border: 2px solid white;
+          border-radius: 50%;
+          width: 34px;
+          height: 34px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+          transition: all 0.3s ease;
+          transform: ${isSelected ? 'scale(1.2)' : 'scale(1)'};
+          z-index: ${isSelected ? 900 : 100};
+        ">
+          ${svgIcon}
+        </div>
+      `;
+
+      const customIcon = window.L.divIcon({
+        html: iconHtml,
+        className: 'custom-marker',
+        iconSize: [34, 34],
+        iconAnchor: [17, 34]
+      });
+
+      const marker = window.L.marker([place.lat, place.lng], { icon: customIcon })
+        .addTo(mapInstanceRef.current)
+        .on('click', () => {
+          handlePlaceSelect(place);
+        });
+
+      markersRef.current.push(marker);
+    });
+  };
+
+  const handlePlaceSelect = (place) => {
+    setSelectedPlace(place);
+
+    // 거리 및 시간 계산
+    const dist = calculateDistance(homePosition.lat, homePosition.lng, place.lat, place.lng);
+    const walkingTime = Math.ceil(dist * 1000 / 80); // 분속 80m 기준
+    setRouteInfo({
+      distance: dist.toFixed(2), // km
+      walkingTime: walkingTime
+    });
+
+    if (mapInstanceRef.current && window.L) {
+      const map = mapInstanceRef.current;
+      
+      // 1. 지도 시점 이동 (숙소와 식당이 모두 보이도록)
+      const bounds = window.L.latLngBounds(
+        [homePosition.lat, homePosition.lng],
+        [place.lat, place.lng]
+      );
+      map.fitBounds(bounds, { padding: [50, 50], maxZoom: 16, animate: true });
+
+      // 2. 경로 선 그리기 (점선)
+      if (routeLineRef.current) {
+        map.removeLayer(routeLineRef.current);
+      }
+      
+      const latlngs = [
+        [homePosition.lat, homePosition.lng],
+        [place.lat, place.lng]
+      ];
+
+      routeLineRef.current = window.L.polyline(latlngs, {
+        color: 'black',
+        weight: 3,
+        opacity: 0.6,
+        dashArray: '10, 10', // 점선 스타일
+        lineCap: 'round'
+      }).addTo(map);
+    }
+  };
+
+  // 선택 취소 시 경로 선 제거
+  useEffect(() => {
+    if (!selectedPlace && routeLineRef.current && mapInstanceRef.current) {
+      mapInstanceRef.current.removeLayer(routeLineRef.current);
+      routeLineRef.current = null;
+    }
+  }, [selectedPlace]);
+
+  useEffect(() => {
+    updateMarkers();
+  }, [activeFilter, selectedPlace, loading, searchQuery]);
+
+  const handleLocateMe = () => {
+    if (!navigator.geolocation) {
+      alert("브라우저가 위치 정보를 지원하지 않습니다.");
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const { latitude, longitude } = position.coords;
+        if (mapInstanceRef.current && window.L) {
+          if (userMarkerRef.current) {
+            mapInstanceRef.current.removeLayer(userMarkerRef.current);
+          }
+
+          const userIconHtml = `
+            <div style="
+              background-color: #3b82f6;
+              border: 3px solid #fff;
+              border-radius: 50%;
+              width: 20px;
+              height: 20px;
+              box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.3);
+            "></div>
+          `;
+          const userIcon = window.L.divIcon({
+            html: userIconHtml,
+            className: 'user-marker',
+            iconSize: [20, 20],
+            iconAnchor: [10, 10]
+          });
+
+          userMarkerRef.current = window.L.marker([latitude, longitude], { icon: userIcon })
+            .addTo(mapInstanceRef.current)
+            .bindPopup("현재 내 위치")
+            .openPopup();
+
+          mapInstanceRef.current.setView([latitude, longitude], 16, { animate: true });
+        }
+      },
+      (error) => {
+        alert("위치 정보를 가져올 수 없습니다. GPS 권한을 확인해주세요.");
+      }
+    );
+  };
+
+  // Move map to Home
+  const handleGoHome = () => {
+    if (mapInstanceRef.current) {
+      mapInstanceRef.current.setView([homePosition.lat, homePosition.lng], 16, { animate: true });
+      if (homeMarkerRef.current) {
+        homeMarkerRef.current.openPopup();
+      }
+    }
+  };
+
+  return (
+    <div className="flex flex-col md:flex-row h-screen w-full bg-white font-sans text-gray-900 overflow-hidden">
+      
+      {/* Sidebar */}
+      <div className="w-full md:w-[420px] flex flex-col bg-white border-r border-gray-100 shrink-0 h-auto md:h-full shadow-xl z-20">
+        
+        {/* Header */}
+        <header className="p-6 pb-2 bg-white flex justify-between items-center">
+          <div>
+            <h1 className="text-3xl font-extrabold tracking-tight mb-1">OSAKA FOOD</h1>
+            <p className="text-sm text-gray-500 font-medium">오사카 미식 여행 가이드 🇯🇵</p>
+          </div>
+          <button 
+            onClick={handleGoHome}
+            className="p-2 bg-black text-white rounded-full hover:bg-gray-800 transition-colors shadow-md flex items-center gap-1 px-3 text-xs font-bold"
+            title="숙소로 이동"
+          >
+            <Home size={14} />
+            HOME
+          </button>
+        </header>
+
+        {/* Search Bar */}
+        <div className="px-6 pb-4">
+          <div className="relative group">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 group-focus-within:text-black transition-colors" size={18} />
+            <input 
+              type="text" 
+              placeholder="맛집 검색 (예: 라멘, 스시)" 
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-10 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-1 focus:ring-black focus:border-black transition-all"
+            />
+            {searchQuery && (
+              <button 
+                onClick={() => setSearchQuery('')}
+                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-black"
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Filters */}
+        <div className="px-6 py-2 overflow-x-auto whitespace-nowrap scrollbar-hide pb-4 border-b border-gray-50">
+          <div className="flex gap-2">
+            {categories.map(cat => (
+              <button
+                key={cat.id}
+                onClick={() => {
+                  setActiveFilter(cat.id);
+                  setSelectedPlace(null);
+                }}
+                className={`
+                  px-4 py-2 rounded-full text-sm font-bold flex items-center gap-2 transition-all duration-200 border
+                  ${activeFilter === cat.id 
+                    ? 'bg-black text-white border-black shadow-lg transform -translate-y-0.5' 
+                    : 'bg-white text-gray-500 border-gray-200 hover:border-gray-400 hover:text-black'}
+                `}
+              >
+                {cat.icon}
+                {cat.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Restaurant List */}
+        <div className="flex-1 overflow-y-auto px-4 pb-20 md:pb-4 space-y-3 bg-gray-50/50 hidden md:block" ref={listRef}>
+          <div className="pt-4 px-2 flex justify-between items-center">
+            <h2 className="text-xs font-bold text-gray-400 uppercase tracking-wider">
+              {filteredPlaces.length} Places Found
+            </h2>
+          </div>
+          
+          {filteredPlaces.length === 0 ? (
+            <div className="text-center py-10 text-gray-400">
+              <p>검색 결과가 없습니다.</p>
+            </div>
+          ) : (
+            filteredPlaces.map(place => (
+              <div 
+                key={place.id}
+                onClick={() => handlePlaceSelect(place)}
+                className={`
+                  group flex items-start gap-4 p-4 rounded-2xl cursor-pointer transition-all duration-300 border
+                  ${selectedPlace?.id === place.id 
+                    ? 'bg-white border-black shadow-lg ring-1 ring-black/5 transform scale-[1.02]' 
+                    : 'bg-white border-transparent hover:border-gray-200 hover:shadow-md'}
+                `}
+              >
+                <div 
+                  className={`text-2xl w-16 h-16 rounded-xl flex items-center justify-center shrink-0 transition-colors shadow-sm`}
+                  style={{ 
+                    backgroundColor: selectedPlace?.id === place.id ? '#000' : (CATEGORY_COLORS[place.category] || CATEGORY_COLORS.default),
+                    color: '#fff'
+                  }}
+                >
+                  <CategoryIcon category={place.category} size={28} />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex justify-between items-start">
+                    <h3 className="font-bold text-lg leading-snug truncate pr-2">{place.name}</h3>
+                    {selectedPlace?.id === place.id && <div className="w-2 h-2 rounded-full bg-black mt-2 animate-pulse" />}
+                  </div>
+                  <div className="flex items-center text-yellow-500 text-sm mt-1 mb-2">
+                    {[...Array(5)].map((_, i) => (
+                      <Star key={i} size={12} fill={i < Math.floor(place.rating) ? "currentColor" : "none"} stroke="currentColor" className={i < Math.floor(place.rating) ? "" : "text-gray-300"} />
+                    ))}
+                    <span className="ml-1 text-black font-bold text-xs">{place.rating}</span>
+                  </div>
+                  <p className="text-gray-500 text-xs line-clamp-2 leading-relaxed">{place.desc}</p>
+                </div>
+              </div>
+            ))
+          )}
+          <div className="h-4"></div>
+        </div>
+      </div>
+
+      {/* Map Area */}
+      <div className="flex-1 relative h-full bg-gray-100">
+        <div id="map" ref={mapRef} className="w-full h-full" />
+        
+        {loading && (
+          <div className="absolute inset-0 flex items-center justify-center bg-white z-50">
+            <span className="text-gray-400 font-medium animate-pulse">지도 로딩중...</span>
+          </div>
+        )}
+
+        {/* Buttons: My Location & Home */}
+        <div className="absolute top-6 right-6 flex flex-col gap-3 z-[400]">
+           <button 
+            onClick={handleGoHome}
+            className="bg-white text-black p-3 rounded-full shadow-xl hover:bg-gray-50 transition-transform active:scale-95 flex items-center justify-center border-2 border-black"
+            title="숙소로"
+          >
+            <Home size={20} />
+          </button>
+          <button 
+            onClick={handleLocateMe}
+            className="bg-black text-white p-3 rounded-full shadow-xl hover:bg-gray-800 transition-transform active:scale-95 flex items-center justify-center group"
+            title="내 위치"
+          >
+            <Navigation size={20} className="group-hover:rotate-45 transition-transform" />
+          </button>
+        </div>
+
+        {/* Selected Place Card */}
+        {selectedPlace && (
+          <div className="absolute bottom-6 left-6 right-6 md:left-auto md:right-6 md:w-[360px] md:bottom-auto md:top-6 bg-white rounded-3xl shadow-2xl z-[1000] p-6 animate-slide-up ring-1 ring-black/5">
+            <div className="flex justify-between items-start mb-4">
+              <div className="flex items-center gap-4">
+                <div 
+                  className="w-14 h-14 text-white rounded-2xl flex items-center justify-center shadow-lg"
+                  style={{ backgroundColor: CATEGORY_COLORS[selectedPlace.category] || CATEGORY_COLORS.default }}
+                >
+                  <CategoryIcon category={selectedPlace.category} size={28} />
+                </div>
+                <div>
+                  <h3 className="font-bold text-xl leading-tight">{selectedPlace.name}</h3>
+                  <span className="inline-block mt-1 px-2 py-0.5 bg-gray-100 rounded text-xs font-bold text-gray-600 border border-gray-200">
+                    {categories.find(c => c.id === selectedPlace.category)?.label}
+                  </span>
+                </div>
+              </div>
+              <button 
+                onClick={() => setSelectedPlace(null)} 
+                className="p-1 rounded-full hover:bg-gray-100 transition-colors"
+              >
+                <X size={24} className="text-gray-400" />
+              </button>
+            </div>
+            
+            <div className="space-y-4">
+              <p className="text-gray-600 text-sm leading-relaxed border-l-2 border-black pl-3">
+                {selectedPlace.desc}
+              </p>
+
+              {/* Route Info Section */}
+              <div className="bg-gray-50 rounded-xl p-3 border border-gray-100">
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-2 text-sm text-gray-600">
+                    <Home size={14} className="text-black" />
+                    <span className="text-xs text-gray-400">숙소에서</span>
+                    <ChevronRight size={12} className="text-gray-300" />
+                    <MapPin size={14} className="text-black" />
+                  </div>
+                  <span className="text-xs font-bold bg-black text-white px-2 py-0.5 rounded-full">직선 거리</span>
+                </div>
+                <div className="flex justify-between items-end">
+                  <div>
+                    <span className="text-2xl font-bold text-black">{routeInfo.distance}</span>
+                    <span className="text-sm text-gray-500 font-medium ml-1">km</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 text-black">
+                    <Footprints size={16} />
+                    <span className="text-sm font-bold">도보 약 {routeInfo.walkingTime}분</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between text-sm py-2 border-t border-gray-100">
+                <span className="text-gray-500 font-medium">예산</span>
+                <span className="font-bold">{selectedPlace.price}</span>
+              </div>
+
+              <a 
+                href={`https://www.google.com/maps/dir/?api=1&origin=${homePosition.lat},${homePosition.lng}&destination=${selectedPlace.lat},${selectedPlace.lng}&travelmode=transit`}
+                target="_blank"
+                rel="noreferrer"
+                className="w-full bg-black hover:bg-gray-900 text-white font-bold py-4 rounded-xl flex items-center justify-center gap-2 transition-all transform active:scale-[0.98] shadow-lg group"
+              >
+                <Train size={18} />
+                <span>최적 경로 보기 (Google Map)</span>
+                <ChevronRight size={18} className="group-hover:translate-x-1 transition-transform" />
+              </a>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <style>{`
+        .leaflet-container {
+          width: 100%;
+          height: 100%;
+          z-index: 1;
+          background: #f3f4f6;
+        }
+        .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+        }
+        .scrollbar-hide {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @keyframes slide-up {
+          from { transform: translateY(20px); opacity: 0; }
+          to { transform: translateY(0); opacity: 1; }
+        }
+        .animate-slide-up {
+          animation: slide-up 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        /* Home Marker Pulse Animation */
+        .home-marker div {
+          animation: pulse-border 2s infinite;
+        }
+        @keyframes pulse-border {
+          0% { box-shadow: 0 0 0 0 rgba(0, 0, 0, 0.4); }
+          70% { box-shadow: 0 0 0 10px rgba(0, 0, 0, 0); }
+          100% { box-shadow: 0 0 0 0 rgba(0, 0, 0, 0); }
+        }
+      `}</style>
+    </div>
+  );
+};
+
+export default OsakaMapApp;
